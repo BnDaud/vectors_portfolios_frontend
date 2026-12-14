@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
-import { FiExternalLink, FiX } from "react-icons/fi";
+import { FiAlertTriangle, FiExternalLink, FiX } from "react-icons/fi";
 import { usePageOwner } from "../pageOwner";
 import { SharedBadge } from "../projectSharing";
 
@@ -65,10 +65,14 @@ const ProjectModal = ({ project, onClose }) => {
         <p className="text-fg/90 text-base leading-relaxed whitespace-pre-line break-words">
           {project.description || "No description yet."}
         </p>
-        <p className="rounded-xl border border-frame_border bg-body_bg p-3 text-sm text-fg/80">
-          Note: some of these projects are hosted on a free server. If a project is slow to open or
-          is down, please reach out to the developer and I will boot it back up.
-        </p>
+        <div role="alert" className="flex items-start gap-3 rounded-xl border border-text_color/40 border-l-4 border-l-text_color bg-text_color/10 p-3 text-sm text-fg">
+          <FiAlertTriangle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-text_color" />
+          <p>
+            <strong className="text-text_color">Heads up:</strong> some of these projects are hosted on a free
+            server. If a project is slow to open or is down, please reach out to the developer and I will
+            boot it back up.
+          </p>
+        </div>
       </div>
     </div>,
     document.body
