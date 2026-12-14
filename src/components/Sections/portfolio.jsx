@@ -1,20 +1,95 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import { usePageOwner } from "../pageOwner";
 import { SharedBadge } from "../projectSharing";
+
+// Details of one project: description, a link out to the live site, and a note about free hosting.
+// Escape or a click outside closes it, the page behind stops scrolling, focus returns to the card.
+const ProjectModal = ({ project, onClose }) => {
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  useEffect(() => {
+    const opener = document.activeElement;
+    const escape = (e) => e.key === "Escape" && closeRef.current();
+    const scroll = document.body.style.overflow;
+    document.addEventListener("keydown", escape);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", escape);
+      document.body.style.overflow = scroll;
+      opener?.focus?.();
+    };
+  }, []);
+
+  return createPortal(
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 px-3 sm:px-5" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="project-modal-title"
+        className="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-2xl border border-frame_border bg-frame_bg p-5 sm:p-7 flex flex-col gap-4"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-xs uppercase tracking-wide text-text_color">{project.category}</div>
+            <h3 id="project-modal-title" className="text-xl font-semibold text-fg break-words">{project.name}</h3>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {project.project_link && (
+              <a
+                href={project.project_link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-full bg-text_color px-4 py-1.5 text-sm font-semibold text-body_bg hover:brightness-110"
+              >
+                Visit project ↗
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-frame_border text-fg hover:text-text_color"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+        {project.thumbnail && (
+          <img src={project.thumbnail} alt="" className="w-full max-h-56 rounded-xl object-cover" />
+        )}
+        <p className="text-fg/90 text-base leading-relaxed whitespace-pre-line break-words">
+          {project.description || "No description yet."}
+        </p>
+        <p className="rounded-xl border border-frame_border bg-body_bg p-3 text-sm text-fg/80">
+          Note: some of these projects are hosted on a free server. If a project is slow to open or
+          is down, please reach out to the developer and I will boot it back up.
+        </p>
+      </div>
+    </div>,
+    document.body
+  );
+};
 
 // `tracks` and `currentId` let the owner see which projects other portfolios share too.
 const Portfolio = ({ username, portfolio, tracks = [], currentId }) => {
   const { canEdit: isAuthenticated } = usePageOwner();   // the owner of this page only
   const [display, setDisplay] = useState("All");
+  const [selected, setSelected] = useState(null);
 
   const categories = useMemo(
     () => [...new Set(portfolio.map((p) => p.category))],
     [portfolio]
   );
 
-  const visible =
-    display === "All" ? portfolio : portfolio.filter((p) => p.category === display);
+  // newest first: a higher id means the project was added later
+  const visible = useMemo(
+    () => (display === "All" ? portfolio : portfolio.filter((p) => p.category === display)).slice().sort((a, b) => b.id - a.id),
+    [portfolio, display]
+  );
 
   return (
     <motion.div
@@ -57,15 +132,14 @@ const Portfolio = ({ username, portfolio, tracks = [], currentId }) => {
       </div>
       <div className="flex flex-wrap gap-4 px-4 justify-center mt-5">
         {visible.map((p, i) => (
-          <motion.a
+          <motion.button
+            type="button"
             key={p.id}
-            href={p.project_link}
-            target="_blank"
-            rel="noopener noreferrer"
+            onClick={() => setSelected(p)}
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: i * 0.05 }}
-            className="group block relative w-72 h-72 overflow-hidden rounded-xl border border-frame_border shadow-lg"
+            className="group block relative w-72 h-72 overflow-hidden rounded-xl border border-frame_border shadow-lg text-left"
           >
             <img
               src={p.thumbnail}
@@ -87,12 +161,13 @@ const Portfolio = ({ username, portfolio, tracks = [], currentId }) => {
               </div>
               <div className="text-lg font-semibold">{p.name}</div>
               <div className="text-xs mt-1 underline opacity-0 group-hover:opacity-100 transition-opacity">
-                Click to view
+                Click for details
               </div>
             </div>
-          </motion.a>
+          </motion.button>
         ))}
       </div>
+      {selected && <ProjectModal project={selected} onClose={() => setSelected(null)} />}
     </motion.div>
   );
 };
