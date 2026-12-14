@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
+import { FiExternalLink, FiX } from "react-icons/fi";
 import { usePageOwner } from "../pageOwner";
 import { SharedBadge } from "../projectSharing";
 
@@ -43,9 +44,9 @@ const ProjectModal = ({ project, onClose }) => {
                 href={project.project_link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-full bg-text_color px-4 py-1.5 text-sm font-semibold text-body_bg hover:brightness-110"
+                className="inline-flex items-center gap-1.5 rounded-full bg-text_color px-4 py-1.5 text-sm font-semibold text-body_bg hover:brightness-110"
               >
-                Visit project ↗
+                Visit project <FiExternalLink aria-hidden="true" />
               </a>
             )}
             <button
@@ -54,7 +55,7 @@ const ProjectModal = ({ project, onClose }) => {
               aria-label="Close"
               className="flex h-8 w-8 items-center justify-center rounded-full border border-frame_border text-fg hover:text-text_color"
             >
-              ✕
+              <FiX aria-hidden="true" />
             </button>
           </div>
         </div>
